@@ -1,0 +1,34 @@
+# Compiler files
+cache/
+out/
+
+# Ignores development broadcast logs
+!/broadcast
+/broadcast/*/31337/
+/broadcast/**/dry-run/
+
+# Dotenv file
+.env
+.env.*
+!.env.example
+
+# Local secrets and credentials
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.netrc
+.vault-token
+.aws/credentials
+*.postman_environment.json
+
+# JavaScript tooling
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
