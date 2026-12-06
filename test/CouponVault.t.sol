@@ -22,10 +22,10 @@ contract CouponVaultTest is Test {
             caseId: keccak256("case-001"),
             version: 1,
             cashReference: keccak256("cash-001"),
-            couponId: vault.couponId(),
+            couponId: vault.COUPON_ID(),
             token: address(cash),
             amount: 2_000e6,
-            registerHash: vault.registerHash(),
+            registerHash: vault.REGISTER_HASH(),
             evidenceHash: keccak256("approved correction"),
             expiry: block.timestamp + 1 hours
         });
@@ -104,7 +104,7 @@ contract CouponVaultTest is Test {
 
     function testOtherVaultSignatureRejected() public {
         CouponVault other =
-            new CouponVault(governed, address(cash), vm.addr(reviewerKey), holderA, holderB, vault.couponId());
+            new CouponVault(governed, address(cash), vm.addr(reviewerKey), holderA, holderB, vault.COUPON_ID());
         bytes memory sig = signature(resolution, reviewerKey);
         vm.expectRevert(CouponVault.InvalidResolution.selector);
         vm.prank(governed);
@@ -129,5 +129,16 @@ contract CouponVaultTest is Test {
         settle(resolution, sig);
         vm.expectRevert(CouponVault.AlreadySettled.selector);
         settle(resolution, sig);
+    }
+
+    function testInvalidInitializationRejected() public {
+        address signer = vm.addr(reviewerKey);
+        bytes32 coupon = vault.COUPON_ID();
+        vm.expectRevert(CouponVault.InvalidResolution.selector);
+        new CouponVault(address(0), address(cash), signer, holderA, holderB, coupon);
+    }
+
+    function testSettlementTokenUnits() public view {
+        assertEq(cash.decimals(), 6);
     }
 }

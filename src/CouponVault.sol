@@ -32,13 +32,13 @@ contract CouponVault is EIP712, ReentrancyGuard {
     uint256 public constant TOTAL = 2_000e6;
     uint256 public constant HOLDER_A_AMOUNT = 1_200e6;
     uint256 public constant HOLDER_B_AMOUNT = 800e6;
-    address public immutable governedAccount;
-    IERC20 public immutable token;
-    address public immutable reviewer;
-    address public immutable holderA;
-    address public immutable holderB;
-    bytes32 public immutable couponId;
-    bytes32 public immutable registerHash;
+    address public immutable GOVERNED_ACCOUNT;
+    IERC20 public immutable TOKEN;
+    address public immutable REVIEWER;
+    address public immutable HOLDER_A;
+    address public immutable HOLDER_B;
+    bytes32 public immutable COUPON_ID;
+    bytes32 public immutable REGISTER_HASH;
     bool public paid;
     mapping(bytes32 => bool) public usedCases;
     mapping(bytes32 => bool) public usedCashReferences;
@@ -64,13 +64,13 @@ contract CouponVault is EIP712, ReentrancyGuard {
         ) {
             revert InvalidResolution();
         }
-        governedAccount = account;
-        token = IERC20(cash);
-        reviewer = approver;
-        holderA = recipientA;
-        holderB = recipientB;
-        couponId = coupon;
-        registerHash = keccak256(abi.encode(recipientA, uint256(60), recipientB, uint256(40)));
+        GOVERNED_ACCOUNT = account;
+        TOKEN = IERC20(cash);
+        REVIEWER = approver;
+        HOLDER_A = recipientA;
+        HOLDER_B = recipientB;
+        COUPON_ID = coupon;
+        REGISTER_HASH = keccak256(abi.encode(recipientA, uint256(60), recipientB, uint256(40)));
     }
 
     function resolutionDigest(Resolution memory r) public view returns (bytes32) {
@@ -78,28 +78,28 @@ contract CouponVault is EIP712, ReentrancyGuard {
     }
 
     function settle(Resolution calldata r, bytes calldata signature) external nonReentrant {
-        if (msg.sender != governedAccount) revert Unauthorized();
+        if (msg.sender != GOVERNED_ACCOUNT) revert Unauthorized();
         if (paid || usedCases[r.caseId] || usedCashReferences[r.cashReference]) revert AlreadySettled();
         if (
             r.version != 1 || r.caseId == bytes32(0) || r.cashReference == bytes32(0) || r.evidenceHash == bytes32(0)
-                || r.couponId != couponId || r.token != address(token) || r.amount != TOTAL
-                || r.registerHash != registerHash || r.expiry < block.timestamp
+                || r.couponId != COUPON_ID || r.token != address(TOKEN) || r.amount != TOTAL
+                || r.registerHash != REGISTER_HASH || r.expiry < block.timestamp
         ) revert InvalidResolution();
         bytes32 digest = resolutionDigest(r);
-        if (ECDSA.recover(digest, signature) != reviewer) revert InvalidResolution();
+        if (ECDSA.recover(digest, signature) != REVIEWER) revert InvalidResolution();
         paid = true;
         usedCases[r.caseId] = true;
         usedCashReferences[r.cashReference] = true;
-        token.safeTransfer(holderA, HOLDER_A_AMOUNT);
-        token.safeTransfer(holderB, HOLDER_B_AMOUNT);
+        TOKEN.safeTransfer(HOLDER_A, HOLDER_A_AMOUNT);
+        TOKEN.safeTransfer(HOLDER_B, HOLDER_B_AMOUNT);
         emit Settled(
             r.caseId,
-            couponId,
+            COUPON_ID,
             r.cashReference,
             digest,
-            address(token),
-            holderA,
-            holderB,
+            address(TOKEN),
+            HOLDER_A,
+            HOLDER_B,
             HOLDER_A_AMOUNT,
             HOLDER_B_AMOUNT
         );

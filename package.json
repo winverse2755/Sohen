@@ -21,6 +21,16 @@
     "typescript": "7.0.2"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "tmp": "0.2.7"
+  },
+  "scripts": {
+    "cli": "bun script/cli.ts",
+    "demo": "forge build && bun script/demo.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings .",
+    "check": "bun run typecheck && bun run lint && forge fmt --check && forge test && bun test",
+    "coverage": "bun test --coverage && forge coverage --report summary"
   }
 }

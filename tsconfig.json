@@ -4,9 +4,15 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
+    "types": ["bun"],
     "noEmit": true,
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["agent/**/*.ts", "operator/**/*.ts", "script/**/*.ts"]
+  "include": [
+    "agent/**/*.ts",
+    "operator/**/*.ts",
+    "script/**/*.ts",
+    "test/**/*.ts"
+  ]
 }

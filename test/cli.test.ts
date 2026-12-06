@@ -2,9 +2,12 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createTestClient, createWalletClient, erc20Abi, http } from 'viem';
+import { foundry } from 'viem/chains';
 import { command } from '../agent/commands.js';
 import { connect } from '../agent/network.js';
-import { validateResolution } from '../agent/settlement.js';
+import { validateResolution, vaultAbi } from '../agent/settlement.js';
+import { guardFor } from '../agent/sponsor.js';
 import { locked, readCase, readDeployment, writeJson } from '../agent/store.js';
 import { localChain } from '../script/local-chain.js';
 
@@ -120,6 +123,72 @@ test('real Bloxchain role separation, atomic payout and recovery from both misse
       },
     });
     await expect(run('recover')).rejects.toThrow('does not match');
+    process.env.SOHEN_STATE_DIR = join(dir, 'underfunded');
+    await run('seed');
+    await run('correct');
+    await run('review');
+    await run('request', ['--scripted']);
+    const failedCase = await readCase();
+    const failedDeployment = await readDeployment();
+    const fault = createTestClient({
+      chain: foundry,
+      mode: 'anvil',
+      transport: http(chain.url),
+    });
+    await fault.impersonateAccount({ address: failedDeployment.vault });
+    await fault.setBalance({
+      address: failedDeployment.vault,
+      value: 10n ** 18n,
+    });
+    const vaultWallet = createWalletClient({
+      account: failedDeployment.vault,
+      chain: foundry,
+      transport: http(chain.url),
+    });
+    const drain = await vaultWallet.writeContract({
+      address: failedDeployment.token,
+      abi: erc20Abi,
+      functionName: 'transfer',
+      args: [n.operator, 1n],
+    });
+    expect(
+      (await n.client.waitForTransactionReceipt({ hash: drain })).status,
+    ).toBe('success');
+    await fault.stopImpersonatingAccount({ address: failedDeployment.vault });
+    await expect(run('approve')).rejects.toThrow('FAILED');
+    expect((await readCase()).receipt).toBeUndefined();
+    expect(
+      await n.client.readContract({
+        address: failedDeployment.vault,
+        abi: vaultAbi,
+        functionName: 'paid',
+      }),
+    ).toBe(false);
+    expect(
+      await n.client.readContract({
+        address: failedDeployment.token,
+        abi: erc20Abi,
+        functionName: 'balanceOf',
+        args: [failedDeployment.holderA],
+      }),
+    ).toBe(0n);
+    expect(
+      await n.client.readContract({
+        address: failedDeployment.token,
+        abi: erc20Abi,
+        functionName: 'balanceOf',
+        args: [failedDeployment.holderB],
+      }),
+    ).toBe(0n);
+    if (!failedCase.pending) throw new Error('Missing failed request');
+    expect(
+      (
+        await guardFor(n, failedDeployment).getTransaction(
+          BigInt(failedCase.pending.requestId),
+        )
+      ).status,
+    ).toBe(6);
+    await expect(run('recover')).rejects.toThrow('terminal');
   } finally {
     for (const [name, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[name];
