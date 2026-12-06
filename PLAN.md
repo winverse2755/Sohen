@@ -1,6 +1,6 @@
 # Minimum CLI demo · From approved cash exception to tokenized-note payout
 
-**Build window** Sunday 6 December 2026. Budget at most eight focused build hours, including a 30-minute sponsor feasibility gate, and reserve two hours for recording, feedback form and submission. The recorded event deadline is 6:00 p.m. Lagos time (17:00 UTC). Recalculate the budget at the actual start; these allocations are estimates, not evidence that the build will finish. The former two-day schedule is superseded. [ETHGlobal submission guide](https://ethglobal.com/events/agenticmarkets/info/details)
+**Build window** Sunday 6 December 2026. Budget at most eight focused build hours, including a 30-minute sponsor feasibility gate, and reserve two hours for recording, feedback form and submission. The recorded event deadline is 6:00 p.m. Lagos time (17:00 UTC). Recalculate the budget at the actual start; these allocations are estimates, not evidence that the build will finish. Stop feature work at 4:00 p.m. Lagos time to preserve the submission reserve. The listed cuts are already reflected in the minimum scope and cannot be counted again to recover overruns; if the remaining time is shorter than the build estimate, explicitly report schedule risk or a partial result. The former two-day schedule is superseded. [ETHGlobal submission guide](https://ethglobal.com/events/agenticmarkets/info/details)
 
 **Current status** Scaffold only. This plan update authorizes no implementation, signer configuration, transactions, deployment or submission. All acceptance checks below remain open.
 
@@ -34,6 +34,17 @@ One local JSON-backed case adapter, one fictional note, one coupon, one frozen r
 
 The same human may act as reviewer and operator using the operator signer; those are separate signing steps. The agent signer has neither review nor approval authority, arbitrary transfer permission nor administration permission. Documents stay in the adapter; identifiers and hashes go on-chain. One resolution version is supported; amendment and revocation administration are deferred and this limitation must be stated.
 
+### Concrete execution and recovery boundaries
+
+- Preferred sponsor path to validate: agent calls `executeWithTimeLock` to create a pending request; operator signs approval of that existing record; an authorized submitter calls `approveTimeLockExecutionWithMetaTx`. Installed contracts 2.0.0 and the published [EngineBlox source](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/main/contracts/core/lib/EngineBlox.sol) explicitly permit signed approval without waiting for `releaseTime`. Direct `approveTimeLockExecution` still waits. This is a protocol-supported approval path; deployment compatibility remains unverified.
+- Grant the agent only `EXECUTE_TIME_DELAY_REQUEST` for the fixed vault selector and its request handler. Proposed operator grants are `SIGN_META_APPROVE` and `EXECUTE_META_APPROVE` for the existing-request approval handler; verify that the same operator may sign and submit on the selected deployment. Neither approval action is granted to the agent. Do not substitute the one-shot request-and-approve path, which removes the separate pending request. Read back function registration, target allowlist and handler/action grants after configuration.
+- Account initialization also needs a distinct controlled recovery address. Keep it outside the agent's control; record whether setup needs additional funded submitters. The reviewer signature over the business resolution and the operator's sponsor approval signature are different signatures and must not be interchanged.
+- Use a standard six-decimal mock USD token: coupon total 2,000,000,000 base units, holder amounts 1,200,000,000 and 800,000,000. Fix recipient addresses, note terms, token, reviewer and register hash at initialization. Validate the signed coupon, amount, token and register against stored terms, not merely against the recovered signer. Define one canonical case/reference encoding shared by fixtures, signatures and events.
+- Run one CLI process at a time with a per-case lock and atomic JSON replacement. Before requesting, reconcile the case against settlement events and any existing pending request. Persist request transaction hash and sponsor request ID; recover them from account events if a process dies before writing them. A pending or uncertain broadcast is resumed/reconciled, never blindly resubmitted. Failed or cancelled sponsor records require an explicit operator retry decision.
+- A successful outer receipt is insufficient: require the sponsor's inner record to be `COMPLETED`, a matching vault settlement event and exact holder balance changes. Configuration batches also require inner-success checks and permission read-back. See the [official SDK walkthrough](https://docs.bloxchain.app/get-started/sdk-first-governed-action).
+- Receipt recovery queries the configured chain and vault from its deployment block, checks the canonical block/receipt and a documented confirmation threshold, then writes the event's case/resolution/cash reference, coupon, token, recipients, amounts and transaction hash. RPC errors or uncertain chain state keep the case unresolved. This demo's confirmation policy must not be described as irreversible finality.
+- Fix the real model/provider and confirm credentials locally during setup. Bound tool calls and reject invalid output; model unavailability holds the case. Case documents are untrusted evidence and cannot change permissions, tools or payout fields.
+
 ### Recorded demonstration
 
 1. Display the funded vault and wrong-period notice. Agent holds and identifies the discrepancy; no payout request exists.
@@ -44,17 +55,17 @@ The same human may act as reviewer and operator using the operator signer; those
 
 ## 3. Sponsor feasibility gate · first 30 minutes
 
-**Purpose:** establish whether the complete governed path can finish within the remaining window before spending the build on business logic. Current sponsor documentation reviewed during scoping describes a one-to-ninety-day BasicAccount timelock; this is a scheduling risk, not proof that every required action must wait a day. Verify the exact operation semantics against the selected published packages and supported deployment. [Official Bloxchain documentation](https://github.com/PracticalParticle/Bloxchain-Protocol#quick-start) · [Deployment catalog](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/main/official-deployed-addresses.json)
+**Purpose:** establish whether the complete governed path can finish within the remaining window before spending the build on business logic. Current sponsor documentation reviewed during scoping describes a one-to-ninety-day BasicAccount timelock; this is a scheduling risk, not proof that every required action must wait a day. Source review has identified existing-request meta-approval as the candidate immediate path described above. Verify its signer/submitter roles and exact operation semantics against the selected published packages and supported deployment. [Official Bloxchain documentation](https://github.com/PracticalParticle/Bloxchain-Protocol#quick-start) · [Deployment catalog](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/main/official-deployed-addresses.json)
 
 - [ ] Identify the official supported Account/factory and Base Sepolia deployment, record package versions, and check both signer addresses, network and available test funds without exposing keys.
 - [ ] Map account creation, role configuration, target/function registration, request, approval and execution; record permissions, any wait per step and the earliest possible settlement time.
-- [ ] Identify a documented, supported way to complete the required workflow within the build window. Do not assume a configurable short delay exists or replace the sponsor's role checks with custom approval logic.
+- [ ] Validate existing-request meta-approval on the selected deployment, including operator signing/submission, custom function registration and configuration without a day-long wait. Identify a documented, supported way to complete the required workflow within the build window. Do not assume a configurable short delay exists or replace the sponsor's role checks with custom approval logic.
 - [ ] Establish how the agent self-approval attempt will be broadcast and mined despite expected revert simulation, and how the resulting receipt will demonstrate sponsor enforcement.
-- [ ] Record the gate decision here with sources and the remaining time budget. Gate status: **NOT RUN**.
+- [ ] Record the gate decision here with sources and the remaining time budget. Gate status: **SOURCE REVIEW ONLY — runtime, signer funding and deployment compatibility NOT VERIFIED**.
 
 **Pass:** the documented path fits the available time, funded signer/network access is verified, and no essential permission or delay question remains unresolved. Actual allowed and rejected transaction evidence is still required during implementation.
 
-**Fail or unresolved after 30 minutes:** mark the live sponsor route blocked. Continue only with an explicitly labelled local end-to-end prototype if implementation is subsequently authorized; preserve signed case handoff, separate approval, settlement and receipt recovery locally. A local prototype does not establish a live testnet deployment or satisfy the sponsor evidence requirement. Record the limitation and seek a scope decision before pursuing a different network or experimental Account. Do not bypass a timelock or substitute simulated receipts for live proof.
+**Fail or unresolved after 30 minutes:** mark the live sponsor route blocked. Continue only with an explicitly labelled local end-to-end prototype if implementation is subsequently authorized; preserve signed case handoff, separate approval, settlement and receipt recovery locally. A local prototype does not establish a live testnet deployment or satisfy the sponsor evidence requirement. Record the limitation and seek a scope decision before pursuing a different network or experimental Account. Do not weaken or modify protocol checks or substitute simulated receipts for live proof. The documented meta-approval path is permitted if the deployment supports it.
 
 ## 4. Execution budget, acceptance checks and cuts
 
@@ -70,7 +81,7 @@ The same human may act as reviewer and operator using the operator signer; those
 | Rehearsal and evidence documentation | 1 hour | Reproducible CLI flow, evidence links and fixture boundaries ready for recording. |
 | Recording and submission reserve | 2 hours outside build budget | Roughly three-minute video, sponsor feedback form and dashboard confirmation. |
 
-The build allocation totals eight hours; ten hours including the reserve. Start from the actual remaining time. If a stage overruns, apply the cuts below and report unfulfilled acceptance checks; never mark the demo complete by dropping the four core outcomes. Rehearse on fresh local instances and reserve one live instance for the recorded flow.
+The build allocation totals eight hours; ten hours including the reserve. Start from the actual remaining time. If a stage overruns, keep the cuts below in force and report unfulfilled acceptance checks; never mark the demo complete by dropping the four core outcomes. Rehearse on fresh local instances and reserve one live instance for the recorded flow.
 
 ### Acceptance checks · all pending
 
@@ -81,13 +92,14 @@ The build allocation totals eight hours; ten hours including the reserve. Start 
 | A3 | Approved handoff produces the exact request. | Valid EIP-712 resolution, matching references/register and unpaid status; fixed calldata has no model-selected amounts or destinations. Missing or invalid evidence references are rejected. |
 | A4 | Signature scope is enforced by the vault. | Focused tests reject a wrong signer, expiry, changed signed field, wrong chain or vault domain. Cover every field in the resolution schema. |
 | A5 | Separate authority is enforced on-chain. | Pending valid request, mined agent self-approval revert under sponsor checks, then separate operator approval and successful execution. Client-side rejection is insufficient. |
-| A6 | Settlement is exact and atomic. | Holders gain exactly $1,200/$800 in base units. Insufficient funding or a failed token transfer leaves both balances and consumed identifiers unchanged. Direct vault calls are rejected. |
-| A7 | Case, cash receipt and coupon cannot pay twice. | Tests independently attempt reuse of each identifier with otherwise valid input; balances remain unchanged after rejection. Agent retries detect settlement before creating a fresh request. |
+| A6 | Settlement is exact and atomic. | Holders gain exactly $1,200/$800 in base units. Insufficient funding or a failed token transfer leaves both balances and consumed identifiers unchanged. Direct vault calls are rejected. Through the governed Account, verify an inner `FAILED` payout is never reported as settled even if the outer receipt succeeds. |
+| A7 | Case, cash receipt and coupon cannot pay twice. | Within this single vault, repeat settlement is rejected and all three consumed identifiers are asserted. Test the case/reference lookup checks independently where reachable; do not add extra coupons merely to isolate them. Cross-deployment cash-reference uniqueness is outside the demo. Agent retries reconcile both pending requests and settled payments before creating a request. |
 | A8 | Receipt write-back recovers after failure. | Confirmed settlement followed by deliberately skipped write-back. Rerun verifies event emitter, chain, identifiers, amounts and successful receipt, restores the matching transaction hash and amounts, and broadcasts no new payout. An unrelated event cannot close the case. |
 | A9 | Case and chain reconcile. | One settled case, one successful payout event, correct final balances and matching explorer transaction. A further rerun changes neither payment nor receipt. |
 | A10 | A reviewer can reproduce and inspect the result. | Documented seed/replay and separate signer commands, setup, addresses, both sponsor outcome links, fixture boundaries and a complete recording. |
+| A11 | Pending-request recovery and fail-closed agent behavior. | Rerun before operator approval and after a request broadcast whose local write was skipped: recover the same request ID without another request. Invalid model output, injected document instructions, missing evidence or RPC failure cannot trigger payment. |
 
-### Ranked cuts · apply from the top
+### Ranked cuts · already applied to the minimum scope
 
 | Cut order | Remove or defer | Preserve instead |
 |---|---|---|
@@ -131,3 +143,11 @@ The build allocation totals eight hours; ten hours including the reserve. Start 
 - Implementation remains unstarted. No acceptance check or sponsor gate has run; no signer setup, transaction, deployment or submission was performed for this update.
 - Documentation verification: preserved the historical handoff verbatim and passed `git diff --check`; only `PLAN.md` is modified. No implementation checks were needed or run.
 - Next action, only when implementation is authorized: run the 30-minute sponsor feasibility gate and record its decision before proceeding with the minimum build.
+
+## Feasibility review · 6 December 2026
+
+- Reviewed the plan against installed Bloxchain contracts 2.0.0, SDK documentation and published EngineBlox source. Corrected the timelock assumption with a concrete existing-request meta-approval candidate; added explicit permission mapping, recovery address, inner-status validation, pending-request recovery, fixed units and model setup requirements.
+- Scoped replay protection to this one vault and clarified that previously ranked cuts are already applied. Reserved a fixed recording/submission cutoff. The official ETHGlobal details and prize pages were inaccessible during this review, so their recorded deadline and prize criteria were not independently reconfirmed.
+- Preserved historical scaffold and plan handoffs verbatim. The preceding minimum plan was committed and pushed as `cf20df2`; this review is a local documentation change. Implementation remains unstarted; source review does not establish a passing runtime feasibility gate.
+- Documentation checks: historical handoffs preserved verbatim; `git diff --check` passed. No runtime or behavioral tests were run.
+- Next action when authorized: validate the proposed sponsor path and required permissions on the chosen deployment before beginning the demo implementation.
