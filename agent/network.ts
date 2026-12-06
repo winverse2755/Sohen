@@ -5,7 +5,6 @@ import {
   createWalletClient,
   http,
   type PublicClient,
-  type WalletClient,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { baseSepolia, foundry } from 'viem/chains';
@@ -77,8 +76,8 @@ export async function connect() {
     recovery,
     holderA,
     holderB,
-    operatorWallet: operatorClient as WalletClient,
-    agentWallet: agentClient as WalletClient,
+    operatorWallet: operatorClient,
+    agentWallet: agentClient,
   };
 }
 export type Network = Awaited<ReturnType<typeof connect>>;

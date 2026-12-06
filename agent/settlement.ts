@@ -286,7 +286,7 @@ export async function requestPayout(
     abi: requestAbi,
     functionName: 'executeWithTimeLock',
     args: [d.vault, 0n, PAYOUT_SELECTOR, params, 1_000_000n, OPERATION],
-    account: n.agent,
+    account: n.agentWallet.account,
     chain: n.chain,
     nonce,
   });

@@ -64,7 +64,7 @@ export async function deployContract(
   const tx = await n.operatorWallet.deployContract({
     ...a,
     args,
-    account: n.operator,
+    account: n.operatorWallet.account,
     chain: n.chain,
   });
   const receipt = await n.client.waitForTransactionReceipt({ hash: tx });
@@ -118,7 +118,7 @@ export async function provisionAccount(n: Network) {
       recovery: n.recovery,
       timeLockPeriodSec: 86400n,
     },
-    { from: n.operator, gas: 16777216n },
+    { from: n.operatorWallet.account.address, gas: 16777216n },
   );
   const receipt = await result.wait();
   const account = f.cloneAddressFromReceipt(receipt);
@@ -204,7 +204,7 @@ export async function configure(n: Network, d: Deployment) {
   );
   await g.waitForTransactionAndAssertInner(
     await g.guardConfigBatchRequestAndApprove(signedGuard, {
-      from: n.operator,
+      from: n.operatorWallet.account.address,
       gas: 7_000_000n,
     }),
   );
@@ -243,7 +243,7 @@ export async function configure(n: Network, d: Deployment) {
   const rbac = new RuntimeRBAC(n.client, n.operatorWallet, d.account, n.chain);
   await rbac.waitForTransactionAndAssertInner(
     await rbac.roleConfigBatchRequestAndApprove(signedRole, {
-      from: n.operator,
+      from: n.operatorWallet.account.address,
       gas: 7_000_000n,
     }),
   );

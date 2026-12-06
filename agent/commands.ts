@@ -113,7 +113,7 @@ export async function seed(n: Network) {
     abi: mintAbi,
     functionName: 'mint',
     args: [vault, TOTAL],
-    account: n.operator,
+    account: n.operatorWallet.account,
     chain: n.chain,
   });
   if (
@@ -175,7 +175,7 @@ export async function review(n: Network, d: Deployment, c: Case) {
   };
   const signature = await n.operatorWallet.signTypedData({
     ...typedResolution(d, r),
-    account: n.operator,
+    account: n.operatorWallet.account,
   });
   const updated = { ...c, resolution: { data: r, signature } };
   await validateResolution(n, d, updated);
@@ -251,7 +251,7 @@ export async function rejectAgentApproval(n: Network, d: Deployment, c: Case) {
   );
   const signature = await n.agentWallet.signTypedData({
     ...(await signer.buildTypedData(unsigned)),
-    account: n.agent,
+    account: n.agentWallet.account,
   });
   const signed = { ...unsigned, signature };
   try {
@@ -279,7 +279,7 @@ export async function rejectAgentApproval(n: Network, d: Deployment, c: Case) {
     abi: accountAbi as Abi,
     functionName: 'approveTimeLockExecutionWithMetaTx',
     args: [signed],
-    account: n.agent,
+    account: n.agentWallet.account,
     chain: n.chain,
     gas: 1_000_000n,
   });
@@ -322,7 +322,7 @@ export async function approve(
     throw new Error('Pending request differs from approved case.');
   const result = await g.approveTimeLockExecutionWithMetaTx(
     await signedApproval(n, d, id),
-    { from: n.operator, gas: 2_000_000n },
+    { from: n.operatorWallet.account.address, gas: 2_000_000n },
   );
   await g.waitForTransactionAndAssertInner(result);
   requireCompleted((await g.getTransaction(id)).status);
