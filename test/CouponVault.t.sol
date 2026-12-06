@@ -19,9 +19,14 @@ contract CouponVaultTest is Test {
         vault = new CouponVault(governed, address(cash), vm.addr(reviewerKey), holderA, holderB, keccak256("2026-Q4"));
         cash.mint(address(vault), 2_000e6);
         resolution = CouponVault.Resolution({
-            caseId: keccak256("case-001"), version: 1, cashReference: keccak256("cash-001"),
-            couponId: vault.couponId(), token: address(cash), amount: 2_000e6,
-            registerHash: vault.registerHash(), evidenceHash: keccak256("approved correction"),
+            caseId: keccak256("case-001"),
+            version: 1,
+            cashReference: keccak256("cash-001"),
+            couponId: vault.couponId(),
+            token: address(cash),
+            amount: 2_000e6,
+            registerHash: vault.registerHash(),
+            evidenceHash: keccak256("approved correction"),
             expiry: block.timestamp + 1 hours
         });
     }
@@ -98,7 +103,8 @@ contract CouponVaultTest is Test {
     }
 
     function testOtherVaultSignatureRejected() public {
-        CouponVault other = new CouponVault(governed, address(cash), vm.addr(reviewerKey), holderA, holderB, vault.couponId());
+        CouponVault other =
+            new CouponVault(governed, address(cash), vm.addr(reviewerKey), holderA, holderB, vault.couponId());
         bytes memory sig = signature(resolution, reviewerKey);
         vm.expectRevert(CouponVault.InvalidResolution.selector);
         vm.prank(governed);
