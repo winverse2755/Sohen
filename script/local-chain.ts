@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 
-export async function localChain() {
+export async function localChain(options: { accounts?: number } = {}) {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -23,6 +23,8 @@ export async function localChain() {
       '--hardfork',
       'osaka',
       '--silent',
+      '--accounts',
+      String(options.accounts ?? 10),
     ],
     { stdin: 'ignore', stdout: 'ignore', stderr: 'pipe' },
   );
